@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carrom Board Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap');
+
+  :root {
+    --wood-dark: #5c3317;
+    --wood-mid: #7a4520;
+    --wood-light: #a0622a;
+    --board-surface: #c8934a;
+    --board-line: #8b5e2a;
+    --pocket-color: #1a0a00;
+    --white-coin: #f0ede0;
+    --black-coin: #1a1a1a;
+    --red-queen: #c0392b;
+    --striker-color: #d4af37;
+    --ui-bg: #1c0e04;
+    --ui-accent: #d4af37;
+    --ui-text: #f5e6c8;
+    --p1-color: #e74c3c;
+    --p2-color: #3498db;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: radial-gradient(ellipse at center, #2a1505 0%, #0d0500 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Crimson Pro', serif;
+    color: var(--ui-text);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--ui-accent);
+    text-shadow: 0 0 20px rgba(212,175,55,0.5), 0 2px 4px #000;
+    margin-bottom: 12px;
+  }
+
+  #game-container {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  /* ── Side Panels ── */
+  .side-panel {
+    width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .player-card {
+    background: linear-gradient(160deg, #2a1505 0%, #1a0a00 100%);
+    border: 1px solid rgba(212,175,55,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .player-card.active {
+    border-color: var(--ui-accent);
+    box-shadow: 0 0 20px rgba(212,175,55,0.3), inset 0 0 20px rgba(212,175,55,0.05);
+  }
+
+  .player-card.active::before {
+    content: '▶';
+    position: absolute;
+    left: -18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ui-accent);
+    font-size: 14px;
+    animation: pulse 1s infinite;
+  }
+
+  .player-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: rgba(212,175,55,0.6);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .player-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  #p1-name { color: var(--p1-color); }
+  #p2-name { color: var(--p2-color); }
+
+  .score-display {
+    font-family: 'Cinzel', serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ui-accent);
+    text-shadow: 0 0 10px rgba(212,175,55,0.4);
+  }
+
+  .coins-remaining {
+    font-size: 0.8rem;
+    color: rgba(245,230,200,0.5);
+    margin-top: 4px;
+  }
+
+  .pocketed-coins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 6px;
+    min-height: 20px;
+  }
+
+  .mini-coin {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .mini-coin.white { background: var(--white-coin); border: 1px solid #ccc; }
+  .mini-coin.black { background: var(--black-coin); border: 1px solid #444; }
+  .mini-coin.red   { background: var(--red-queen); border: 1px solid #900; }
+
+  #message-box {
+    background: linear-gradient(135deg, #2a1505, #1a0a00);
+    border: 1px solid rgba(212,175,55,0.3);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ui-text);
+  }
+
+  #restart-btn {
+    background: linear-gradient(135deg, #b8860b, #d4af37, #b8860b);
+    color: #1a0a00;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  #restart-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(212,175,55,0.4);
+  }
+
+  /* ── Board Wrapper ── */
+  #board-wrapper {
+    position: relative;
+  }
+
+  /* Wood frame */
+  #board-frame {
+    background: linear-gradient(145deg, #8b4513 0%, #5c2d0a 30%, #3d1a05 50%, #5c2d0a 70%, #8b4513 100%);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow:
+      0 0 0 4px #2a0f00,
+      0 0 0 8px #5c2d0a,
+      0 20px 60px rgba(0,0,0,0.8),
+      inset 0 2px 4px rgba(255,255,255,0.1),
+      inset 0 -2px 4px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  /* Corner screws on frame */
+  #board-frame::before, #board-frame::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #c0a060, #6b4210);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 1px 2px rgba(255,255,255,0.2);
+    top: 10px; left: 10px;
+  }
+  #board-frame::after { left: auto; right: 10px; }
+
+  canvas {
+    display: block;
+    border-radius: 4px;
+    cursor: crosshair;
+  }
+
+  /* Turn indicator stripe */
+  #turn-bar {
+    height: 4px;
+    border-radius: 2px;
+    margin-top: 12px;
+    background: #1a0a00;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #turn-fill {
+    height: 100%;
+    width: 50%;
+    background: linear-gradient(90deg, var(--p1-color), var(--ui-accent));
+    transition: all 0.5s cubic-bezier(0.4,0,0.2,1);
+    border-radius: 2px;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: translateY(-50%) translateX(0); }
+    50% { opacity: 0.5; transform: translateY(-50%) translateX(4px); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* Overlay for game over */
+  #overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    border-radius: 4px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    animation: fadeIn 0.4s ease;
+  }
+
+  #overlay.show { display: flex; }
+
+  #overlay h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    color: var(--ui-accent);
+    text-shadow: 0 0 30px rgba(212,175,55,0.8);
+    margin-bottom: 8px;
+  }
+
+  #overlay p {
+    font-size: 1.1rem;
+    color: var(--ui-text);
+    margin-bottom: 24px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Carrom</h1>
+
+<div id="game-container">
+  <!-- Left Panel: Player 1 -->
+  <div class="side-panel">
+    <div class="player-card active" id="p1-card">
+      <div class="player-label">Player</div>
+      <div class="player-name" id="p1-name">Player 1</div>
+      <div class="score-display" id="p1-score">0</div>
+      <div class="coins-remaining" id="p1-info">White coins</div>
+      <div class="pocketed-coins" id="p1-pocketed"></div>
+    </div>
+    <div id="message-box">Welcome!<br>Player 1 shoots first.</div>
+    <button id="restart-btn">↺ Restart</button>
+  </div>
+
+  <!-- Board -->
+  <div id="board-wrapper">
+    <div id="board-frame">
+      <canvas id="carrom" width="560" height="560"></canvas>
+      <div id="turn-bar"><div id="turn-fill"></div></div>
+      <div id="overlay">
+        <h2 id="overlay-title">Game Over!</h2>
+        <p id="overlay-msg">Player 1 wins!</p>
+        <button id="restart-btn2" style="background:linear-gradient(135deg,#b8860b,#d4af37,#b8860b);color:#1a0a00;border:none;border-radius:8px;padding:12px 28px;font-family:'Cinzel',serif;font-size:0.9rem;font-weight:700;letter-spacing:2px;cursor:pointer;">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Player 2 -->
+  <div class="side-panel">
+    <div class="player-card" id="p2-card">
+      <div class="player-label">Player</div>
+      <div class="player-name" id="p2-name">Player 2</div>
+      <div class="score-display" id="p2-score">0</div>
+      <div class="coins-remaining" id="p2-info">Black coins</div>
+      <div class="pocketed-coins" id="p2-pocketed"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  CARROM BOARD GAME  –  Pure HTML/CSS/JS
+// ══════════════════════════════════════════════════
+
+const canvas  = document.getElementById('carrom');
+const ctx     = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// ── Constants ──────────────────────────────────────
+const BOARD_MARGIN  = 48;      // playable area inset
+const POCKET_RADIUS = 22;
+const COIN_R        = 14;
+const STRIKER_R     = 18;
+const FRICTION      = 0.988;   // per-frame velocity damping
+const MIN_SPEED     = 0.15;
+const RESTITUTION   = 0.82;    // bounciness on walls
+const COIN_RESTITUTION = 0.88;
+const MAX_SHOOT_FORCE = 18;
+
+// Board play area bounds
+const BL = BOARD_MARGIN;
+const BR = W - BOARD_MARGIN;
+const BT = BOARD_MARGIN;
+const BB = H - BOARD_MARGIN;
+const BSIZE = BR - BL;
+
+// Pocket positions
+const POCKETS = [
+  { x: BL, y: BT }, { x: BR, y: BT },
+  { x: BL, y: BB }, { x: BR, y: BB }
+];
+
+// ── State ──────────────────────────────────────────
+let coins   = [];
+let striker = null;
+let currentPlayer = 1;    // 1 or 2
+let scores = [0, 0];
+let queenPocketed = false;   // queen pocketed this turn
+let queenCovered  = false;   // queen has been properly covered
+let queenOnBoard  = true;    // queen still in play
+let needsCover    = false;   // after queen potted, must pot a coin
+let isAnimating   = false;
+let gameOver      = false;
+let turnCount     = 0;
+let pocketedThisTurn = [];   // coins pocketed this turn
+
+// Striker drag
+let dragging   = false;
+let dragStart  = null;
+let dragCurrent= null;
+let strikerMoving = false;
+let strikerX   = W / 2;     // horizontal position of striker
+
+// Pocketed coin visual log
+let p1Pocketed = [];
+let p2Pocketed = [];
+
+// Pocket animation particles
+let particles = [];
+
+// ── Audio (Web Audio API) ──────────────────────────
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playSound(type) {
+  try {
+    const ac = getAudio();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination);
+    if (type === 'strike') {
+      osc.frequency.setValueAtTime(180, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(60, ac.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.3, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.15);
+      osc.start(); osc.stop(ac.currentTime + 0.15);
+    } else if (type === 'collision') {
+      osc.frequency.setValueAtTime(300, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(150, ac.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.15, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.08);
+      osc.start(); osc.stop(ac.currentTime + 0.08);
+    } else if (type === 'pocket') {
+      osc.frequency.setValueAtTime(500, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(200, ac.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.25, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+      osc.type = 'sine';
+      osc.start(); osc.stop(ac.currentTime + 0.25);
+    }
+  } catch(e) {}
+}
+
+// ── Coin factory ──────────────────────────────────
+function makeCoin(x, y, type) {
+  return { x, y, vx:0, vy:0, type, r: COIN_R, active: true, pocketAnim: 0 };
+}
+function makeStriker(x, y) {
+  return { x, y, vx:0, vy:0, type:'striker', r: STRIKER_R, active: true };
+}
+
+// ── Initial coin layout (standard carrom) ──────────
+function initCoins() {
+  coins = [];
+  const cx = W/2, cy = H/2;
+  // Arrangement: ring of 6, inner ring of 6, center queen
+  // Outer ring: alternating black/white
+  const outer = [
+    {dx:  0,  dy:-28}, {dx: 24, dy:-14}, {dx: 24, dy: 14},
+    {dx:  0,  dy: 28}, {dx:-24, dy: 14}, {dx:-24, dy:-14}
+  ];
+  // Inner ring: alternating white/black  (offset)
+  const inner = [
+    {dx:  0,  dy:-14}, {dx: 12, dy: -7},
+    {dx: 12,  dy:  7}, {dx:  0, dy: 14},
+    {dx:-12,  dy:  7}, {dx:-12, dy: -7}
+  ];
+  const outerTypes = ['black','white','black','white','black','white'];
+  const innerTypes = ['white','black','white','black','white','black'];
+
+  outer.forEach((o,i) => coins.push(makeCoin(cx+o.dx, cy+o.dy, outerTypes[i])));
+  inner.forEach((o,i) => coins.push(makeCoin(cx+o.dx, cy+o.dy, innerTypes[i])));
+  // Queen at centre
+  coins.push(makeCoin(cx, cy, 'queen'));
+
+  // Striker at player side (bottom for P1, top for P2)
+  striker = makeStriker(W/2, BB - 30);
+  strikerX = W/2;
+  resetStriker();
+}
+
+function resetStriker() {
+  const y = (currentPlayer === 1) ? BB - 30 : BT + 30;
+  striker.x = strikerX;
+  striker.y = y;
+  striker.vx = 0; striker.vy = 0;
+  striker.active = true;
+}
+
+// ── Physics ────────────────────────────────────────
+
+function applyFriction(obj) {
+  obj.vx *= FRICTION;
+  obj.vy *= FRICTION;
+  const speed = Math.hypot(obj.vx, obj.vy);
+  if (speed < MIN_SPEED) { obj.vx = 0; obj.vy = 0; }
+}
+
+function moveObj(obj) {
+  if (!obj.active) return;
+  obj.x += obj.vx;
+  obj.y += obj.vy;
+  applyFriction(obj);
+  wallBounce(obj);
+}
+
+function wallBounce(obj) {
+  const r = obj.r;
+  // Left/Right
+  if (obj.x - r < BL) { obj.x = BL + r; obj.vx = Math.abs(obj.vx) * RESTITUTION; }
+  if (obj.x + r > BR) { obj.x = BR - r; obj.vx = -Math.abs(obj.vx) * RESTITUTION; }
+  // Top/Bottom
+  if (obj.y - r < BT) { obj.y = BT + r; obj.vy = Math.abs(obj.vy) * RESTITUTION; }
+  if (obj.y + r > BB) { obj.y = BB - r; obj.vy = -Math.abs(obj.vy) * RESTITUTION; }
+}
+
+function resolveCollision(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  const minDist = a.r + b.r;
+  if (dist >= minDist || dist < 0.001) return false;
+
+  playSound('collision');
+
+  // Separate
+  const overlap = minDist - dist;
+  const nx = dx / dist, ny = dy / dist;
+  a.x -= nx * overlap * 0.5;
+  a.y -= ny * overlap * 0.5;
+  b.x += nx * overlap * 0.5;
+  b.y += ny * overlap * 0.5;
+
+  // 1D elastic collision along normal
+  const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+  const dot = dvx * nx + dvy * ny;
+  if (dot <= 0) return false; // moving apart
+
+  const impulse = dot * COIN_RESTITUTION;
+  a.vx -= impulse * nx; a.vy -= impulse * ny;
+  b.vx += impulse * nx; b.vy += impulse * ny;
+  return true;
+}
+
+function checkPockets() {
+  const allObjs = [...coins, striker];
+  allObjs.forEach(obj => {
+    if (!obj.active) return;
+    POCKETS.forEach(p => {
+      const d = Math.hypot(obj.x - p.x, obj.y - p.y);
+      if (d < POCKET_RADIUS - 4) {
+        playSound('pocket');
+        spawnParticles(obj.x, obj.y, obj.type);
+        obj.active = false;
+
+        if (obj.type === 'striker') {
+          handleStrikerPocketed();
+        } else if (obj.type === 'queen') {
+          handleQueenPocketed();
+        } else {
+          handleCoinPocketed(obj);
+        }
+      }
+    });
+  });
+}
+
+function handleStrikerPocketed() {
+  // Penalty: if any coin was pocketed this turn, it goes back
+  // Switch turn
+  setMessage('Striker pocketed! Turn lost.');
+  // Return last pocketed coin to board if any
+  if (pocketedThisTurn.length > 0) {
+    const returned = pocketedThisTurn.pop();
+    returned.x = W/2 + (Math.random()-0.5)*30;
+    returned.y = H/2 + (Math.random()-0.5)*30;
+    returned.vx = 0; returned.vy = 0;
+    returned.active = true;
+    // Undo score
+    scores[currentPlayer-1] = Math.max(0, scores[currentPlayer-1] - coinScore(returned.type));
+    updateScoreUI();
+  }
+  endTurn(false);
+}
+
+function handleQueenPocketed() {
+  queenPocketed = true;
+  queenOnBoard  = false;
+  needsCover    = true;
+  pocketedThisTurn.push({ type:'queen' });
+  setMessage(`Queen pocketed! ${currentPlayer===1?'Player 1':'Player 2'} must cover it!`);
+}
+
+function handleCoinPocketed(coin) {
+  pocketedThisTurn.push(coin);
+  const cp = currentPlayer - 1;
+  scores[cp] += coinScore(coin.type);
+  updateScoreUI();
+
+  // Add mini-coin to panel
+  addMiniCoin(cp, coin.type);
+
+  // Cover queen?
+  if (needsCover && coin.type !== 'queen') {
+    needsCover   = false;
+    queenCovered = true;
+    scores[cp]  += 5; // bonus for queen
+    updateScoreUI();
+    setMessage(`Queen covered! +5 bonus for Player ${currentPlayer}.`);
+  } else {
+    setMessage(`Player ${currentPlayer} pocketed a ${coin.type} coin! +${coinScore(coin.type)} pts`);
+  }
+}
+
+function coinScore(type) {
+  if (type === 'black') return 10;
+  if (type === 'white') return 20;
+  if (type === 'queen') return 0; // score given on cover
+  return 0;
+}
+
+// ── Particles ─────────────────────────────────────
+function spawnParticles(x, y, type) {
+  const color = type==='queen' ? '#e74c3c' : type==='white' ? '#f0ede0' : '#555';
+  for (let i = 0; i < 12; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const speed = 1 + Math.random()*3;
+    particles.push({
+      x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+      life: 1, decay: 0.04 + Math.random()*0.04, r: 2+Math.random()*3, color
+    });
+  }
+}
+
+function updateParticles() {
+  particles = particles.filter(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.92; p.vy *= 0.92;
+    p.life -= p.decay;
+    return p.life > 0;
+  });
+}
+
+// ── Rendering ─────────────────────────────────────
+
+function drawBoard() {
+  // Surface
+  const grad = ctx.createRadialGradient(W/2,H/2, 50, W/2,H/2, W/2);
+  grad.addColorStop(0,   '#d4a055');
+  grad.addColorStop(0.5, '#c08030');
+  grad.addColorStop(1,   '#8b5a1a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Wood grain lines
+  ctx.strokeStyle = 'rgba(80,40,0,0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < W; i += 8) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 20, H); ctx.stroke();
+  }
+
+  // Play field border
+  ctx.strokeStyle = '#7a4520';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(BL, BT, BSIZE, BSIZE);
+
+  // Inner dashed border (2 lines)
+  ctx.strokeStyle = 'rgba(120,70,20,0.6)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 4]);
+  const off1 = 12;
+  ctx.strokeRect(BL+off1, BT+off1, BSIZE-off1*2, BSIZE-off1*2);
+  ctx.setLineDash([]);
+
+  // Diagonal corner lines
+  ctx.strokeStyle = 'rgba(120,70,20,0.4)';
+  ctx.lineWidth = 1;
+  const corners = [
+    [BL, BT, BL+60, BT+60],
+    [BR, BT, BR-60, BT+60],
+    [BL, BB, BL+60, BB-60],
+    [BR, BB, BR-60, BB-60]
+  ];
+  corners.forEach(([x1,y1,x2,y2]) => {
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+
+  // Center circle
+  ctx.strokeStyle = 'rgba(120,70,20,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(W/2, H/2, 40, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2, H/2, 8,  0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = 'rgba(120,70,20,0.15)';
+  ctx.beginPath(); ctx.arc(W/2, H/2, 8,  0, Math.PI*2); ctx.fill();
+
+  // Cross lines through center
+  ctx.strokeStyle = 'rgba(120,70,20,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W/2, BT+off1); ctx.lineTo(W/2, BB-off1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(BL+off1, H/2); ctx.lineTo(BR-off1, H/2); ctx.stroke();
+
+  // Baseline lines (where striker sits)
+  ctx.strokeStyle = 'rgba(120,70,20,0.5)';
+  ctx.lineWidth = 1.5;
+  // P1 bottom baseline
+  const bLine = BB - 30;
+  ctx.beginPath(); ctx.moveTo(BL+40, bLine); ctx.lineTo(BR-40, bLine); ctx.stroke();
+  // P2 top baseline
+  const tLine = BT + 30;
+  ctx.beginPath(); ctx.moveTo(BL+40, tLine); ctx.lineTo(BR-40, tLine); ctx.stroke();
+
+  // Striker channel marks
+  ctx.strokeStyle = 'rgba(120,70,20,0.35)';
+  ctx.lineWidth = 1;
+  [[BL+40, bLine-10], [BR-40, bLine-10], [BL+40, tLine+10], [BR-40, tLine+10]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.stroke();
+  });
+
+  // Pockets
+  POCKETS.forEach(p => {
+    // Shadow
+    const pg = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, POCKET_RADIUS);
+    pg.addColorStop(0, '#050200');
+    pg.addColorStop(0.5, '#150800');
+    pg.addColorStop(1, 'rgba(30,15,5,0.3)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(p.x, p.y, POCKET_RADIUS, 0, Math.PI*2); ctx.fill();
+
+    // Rim
+    ctx.strokeStyle = '#5c2d0a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, POCKET_RADIUS, 0, Math.PI*2); ctx.stroke();
+  });
+}
+
+function drawCoin(coin) {
+  if (!coin.active) return;
+  const { x, y, r, type } = coin;
+
+  ctx.save();
+  // Shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 3;
+
+  // Base
+  let baseColor, rimColor, innerColor;
+  if (type === 'white')  { baseColor='#f0ede0'; rimColor='#c8c5b0'; innerColor='rgba(255,255,255,0.6)'; }
+  else if (type === 'black') { baseColor='#252520'; rimColor='#111'; innerColor='rgba(255,255,255,0.1)'; }
+  else { baseColor='#c0392b'; rimColor='#8b0000'; innerColor='rgba(255,120,100,0.5)'; } // queen
+
+  const cg = ctx.createRadialGradient(x-r*0.3, y-r*0.3, 1, x, y, r);
+  cg.addColorStop(0, innerColor);
+  cg.addColorStop(0.5, baseColor);
+  cg.addColorStop(1, rimColor);
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  // Rim ring
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, r-1, 0, Math.PI*2); ctx.stroke();
+
+  // Inner decorative circle
+  ctx.strokeStyle = (type==='black') ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, r*0.55, 0, Math.PI*2); ctx.stroke();
+
+  // Queen crown dot
+  if (type === 'queen') {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawStriker() {
+  if (!striker || !striker.active) return;
+  const { x, y, r } = striker;
+  ctx.save();
+
+  // Glow when not moving
+  if (!strikerMoving) {
+    ctx.shadowColor = 'rgba(212,175,55,0.8)';
+    ctx.shadowBlur = 16;
+  }
+
+  const sg = ctx.createRadialGradient(x-r*0.3, y-r*0.3, 1, x, y, r);
+  sg.addColorStop(0, '#fff8dc');
+  sg.addColorStop(0.4, '#d4af37');
+  sg.addColorStop(1, '#8b6914');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = '#b8860b';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r-1, 0, Math.PI*2); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, r*0.6, 0, Math.PI*2); ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawAimLine() {
+  if (!dragging || !dragStart || !dragCurrent || strikerMoving) return;
+  const dx = dragStart.x - dragCurrent.x;
+  const dy = dragStart.y - dragCurrent.y;
+  const dist = Math.min(Math.hypot(dx, dy), 100);
+  if (dist < 5) return;
+
+  const nx = dx / Math.hypot(dx,dy);
+  const ny = dy / Math.hypot(dx,dy);
+
+  ctx.save();
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = 'rgba(212,175,55,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(striker.x, striker.y);
+  ctx.lineTo(striker.x + nx * 80, striker.y + ny * 80);
+  ctx.stroke();
+
+  // Arrow head
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(212,175,55,0.8)';
+  const ax = striker.x + nx * 80, ay = striker.y + ny * 80;
+  const perp = Math.atan2(ny, nx);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(ax - Math.cos(perp-0.4)*10, ay - Math.sin(perp-0.4)*10);
+  ctx.lineTo(ax - Math.cos(perp+0.4)*10, ay - Math.sin(perp+0.4)*10);
+  ctx.closePath(); ctx.fill();
+
+  // Force indicator arc behind striker
+  ctx.strokeStyle = `rgba(212,175,55,${dist/100 * 0.6})`;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(striker.x, striker.y, STRIKER_R + 4, 0, Math.PI*2*(dist/100));
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ── Game loop ─────────────────────────────────────
+let afterShotTimer = 0;
+
+function gameLoop() {
+  // Clear
+  ctx.clearRect(0, 0, W, H);
+  drawBoard();
+
+  // Physics step
+  if (isAnimating) {
+    // Move all
+    coins.forEach(c => { if (c.active) moveObj(c); });
+    moveObj(striker);
+
+    // Coin-coin collisions (N^2 — fine for ~20 coins)
+    const active = coins.filter(c => c.active);
+    for (let i = 0; i < active.length; i++)
+      for (let j = i+1; j < active.length; j++)
+        resolveCollision(active[i], active[j]);
+
+    // Striker vs coins
+    active.forEach(c => resolveCollision(striker, c));
+
+    // Pocket checks
+    checkPockets();
+
+    // Update particles
+    updateParticles();
+
+    // Check if everything stopped
+    const allStopped = checkAllStopped();
+    if (allStopped) {
+      afterShotTimer++;
+      if (afterShotTimer > 30) {
+        afterShotTimer = 0;
+        isAnimating = false;
+        handleTurnEnd();
+      }
+    }
+  }
+
+  // Draw
+  coins.forEach(c => drawCoin(c));
+  drawStriker();
+  drawAimLine();
+  drawParticles();
+
+  requestAnimationFrame(gameLoop);
+}
+
+function checkAllStopped() {
+  const moving = coins.some(c => c.active && (Math.abs(c.vx)+Math.abs(c.vy) > MIN_SPEED));
+  const strikerMoving_ = striker.active && (Math.abs(striker.vx)+Math.abs(striker.vy) > MIN_SPEED);
+  strikerMoving = moving || strikerMoving_;
+  return !moving && !strikerMoving_;
+}
+
+// ── Turn logic ─────────────────────────────────────
+
+function handleTurnEnd() {
+  // If queen was pocketed but not covered, return queen
+  if (needsCover) {
+    needsCover = false;
+    queenOnBoard = true;
+    queenCovered = false;
+    queenPocketed = false;
+    // Put queen back at centre
+    const q = { x: W/2, y: H/2, vx:0, vy:0, type:'queen', r:COIN_R, active:true };
+    coins.push(q);
+    setMessage('Queen not covered — returned to board!');
+  }
+
+  const pottedCount = pocketedThisTurn.filter(c => c.type !== 'queen' && c.type !== 'striker').length;
+
+  // Check game over
+  const whites  = coins.filter(c => c.active && c.type==='white').length;
+  const blacks  = coins.filter(c => c.active && c.type==='black').length;
+  if (whites === 0 && blacks === 0) { endGame(); return; }
+  if (whites === 0) { endGame(); return; }
+  if (blacks === 0) { endGame(); return; }
+
+  if (pottedCount > 0) {
+    // Player keeps turn
+    setMessage(`Player ${currentPlayer} pocketed ${pottedCount} coin(s)! Shoot again.`);
+    pocketedThisTurn = [];
+    resetStriker();
+  } else {
+    // Switch turns
+    endTurn(true);
+  }
+}
+
+function endTurn(switchPlayer) {
+  pocketedThisTurn = [];
+  queenPocketed = false;
+  if (switchPlayer) {
+    currentPlayer = (currentPlayer === 1) ? 2 : 1;
+    updateTurnUI();
+    setMessage(`Player ${currentPlayer}'s turn.`);
+  }
+  resetStriker();
+}
+
+// ── Input Handling ─────────────────────────────────
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top)  * scaleY
+  };
+}
+
+function isNearStriker(pos) {
+  return Math.hypot(pos.x - striker.x, pos.y - striker.y) < STRIKER_R * 2.5;
+}
+
+canvas.addEventListener('mousedown', onDown);
+canvas.addEventListener('mousemove', onMove);
+canvas.addEventListener('mouseup',   onUp);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, {passive:false});
+canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, {passive:false});
+canvas.addEventListener('touchend',   e => { e.preventDefault(); onUp(e);   }, {passive:false});
+
+// Allow horizontal dragging anywhere on the baseline to position striker
+canvas.addEventListener('mousemove', e => {
+  if (isAnimating || dragging) return;
+  const pos = getCanvasPos(e);
+  const base = (currentPlayer===1) ? BB-30 : BT+30;
+  if (Math.abs(pos.y - base) < 30) {
+    // Move striker horizontally
+    strikerX = Math.max(BL + STRIKER_R + 8, Math.min(BR - STRIKER_R - 8, pos.x));
+    striker.x = strikerX;
+  }
+});
+
+function onDown(e) {
+  if (isAnimating || gameOver) return;
+  const pos = getCanvasPos(e);
+  if (isNearStriker(pos)) {
+    dragging = true;
+    dragStart   = { x: striker.x, y: striker.y };
+    dragCurrent = { ...pos };
+  }
+}
+
+function onMove(e) {
+  if (!dragging) return;
+  dragCurrent = getCanvasPos(e);
+}
+
+function onUp(e) {
+  if (!dragging) return;
+  dragging = false;
+  if (!dragStart || !dragCurrent) return;
+
+  const dx = dragStart.x - dragCurrent.x;
+  const dy = dragStart.y - dragCurrent.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 8) { dragStart = dragCurrent = null; return; }
+
+  const force = Math.min(dist / 100 * MAX_SHOOT_FORCE, MAX_SHOOT_FORCE);
+  striker.vx = (dx / dist) * force;
+  striker.vy = (dy / dist) * force;
+
+  playSound('strike');
+  isAnimating = true;
+  afterShotTimer = 0;
+  dragStart = dragCurrent = null;
+}
+
+// ── UI Updates ──────────────────────────────────────
+
+function setMessage(msg) {
+  document.getElementById('message-box').innerHTML = msg;
+}
+
+function updateScoreUI() {
+  document.getElementById('p1-score').textContent = scores[0];
+  document.getElementById('p2-score').textContent = scores[1];
+}
+
+function updateTurnUI() {
+  document.getElementById('p1-card').classList.toggle('active', currentPlayer===1);
+  document.getElementById('p2-card').classList.toggle('active', currentPlayer===2);
+  const fill = document.getElementById('turn-fill');
+  fill.style.width = currentPlayer===1 ? '50%' : '50%';
+  fill.style.marginLeft = currentPlayer===1 ? '0' : '50%';
+  fill.style.background = currentPlayer===1
+    ? 'linear-gradient(90deg,var(--p1-color),var(--ui-accent))'
+    : 'linear-gradient(90deg,var(--ui-accent),var(--p2-color))';
+}
+
+function addMiniCoin(player, type) {
+  const container = document.getElementById(`p${player+1}-pocketed`);
+  const dot = document.createElement('span');
+  dot.className = `mini-coin ${type === 'queen' ? 'red' : type}`;
+  container.appendChild(dot);
+}
+
+function endGame() {
+  gameOver = true;
+  const winner = scores[0] > scores[1] ? 'Player 1' : scores[1] > scores[0] ? 'Player 2' : 'Nobody';
+  const winScore = Math.max(scores[0], scores[1]);
+  document.getElementById('overlay-title').textContent = winner === 'Nobody' ? "It's a Draw!" : `${winner} Wins!`;
+  document.getElementById('overlay-msg').textContent = winner === 'Nobody'
+    ? `Both players scored ${winScore} points.`
+    : `Score: ${scores[0]} – ${scores[1]}`;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function restartGame() {
+  scores = [0, 0];
+  currentPlayer = 1;
+  queenPocketed = queenCovered = needsCover = false;
+  queenOnBoard = true;
+  isAnimating = false;
+  gameOver = false;
+  particles = [];
+  pocketedThisTurn = [];
+  p1Pocketed = []; p2Pocketed = [];
+  document.getElementById('p1-pocketed').innerHTML = '';
+  document.getElementById('p2-pocketed').innerHTML = '';
+  document.getElementById('overlay').classList.remove('show');
+  updateScoreUI();
+  updateTurnUI();
+  setMessage('Game restarted! Player 1 shoots first.');
+  initCoins();
+}
+
+document.getElementById('restart-btn').addEventListener('click', restartGame);
+document.getElementById('restart-btn2').addEventListener('click', restartGame);
+
+// ── Boot ─────────────────────────────────────────
+initCoins();
+updateTurnUI();
+setMessage('Click & drag the <b>gold striker</b> to aim, release to shoot!');
+gameLoop();
+</script>
+</body>
+</html>
